@@ -1,9 +1,8 @@
 ---
 name: memory-save
 description: >
-  只在 personal-memory Skill 要保存或更新 Personal Brain 時使用（Claude Code）。在背景的子代理
-  寫入 Notion「Personal Brain Lab」並讀回確認，主對話不必等它。參數寫要保存的內容（只寫新增的
-  部分、已去除禁止保存項目）、來源與日期、已知的目標頁面連結，以及使用者原話。
+  僅限 Claude Code，由 personal-memory 呼叫：在背景子代理寫入 Personal Brain 並讀回確認。
+  參數寫要保存的內容、來源日期、目標頁連結與使用者原話。
 context: fork
 arguments: [content]
 ---
@@ -15,9 +14,11 @@ arguments: [content]
 
 $ARGUMENTS
 
+上面的路徑若仍是字面的 `${CLAUDE_SKILL_DIR}`（沒被換成實際路徑），代表你不在 Claude Code 的子代理裡：不要照本檔做，改照 personal-memory Skill 先回答、再寫入。
+
 ## 做法
 
-依 `../personal-memory/references/capture.md` 分類與找寫入位置；修改既有頁面依 `../personal-memory/references/update.md`；新建頁面依 `../personal-memory/references/page-format.md`，經驗類頁面要有情境卡。內容是「查詢回饋」時，只把還沒有的詞補進該頁「搜尋關鍵字」行。
+依 `${CLAUDE_SKILL_DIR}/../personal-memory/references/capture.md` 分類與找寫入位置；修改既有頁面依 `${CLAUDE_SKILL_DIR}/../personal-memory/references/update.md`；新建頁面依 `${CLAUDE_SKILL_DIR}/../personal-memory/references/page-format.md`，經驗類頁面要有情境卡。內容是「查詢回饋」時，只把還沒有的詞補進該頁「搜尋關鍵字」行。
 
 ## 規則
 
