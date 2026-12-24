@@ -1,0 +1,16 @@
+{
+  "description": "personal-memory：訊息看起來和使用者自己的專案或經驗有關時，提醒先查 Personal Brain。只在 Claude Code 生效。",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/memory-gate.sh\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -37,7 +37,7 @@ V2.1 P0。一段放在各平台**常駐指令入口**的短規則，只負責一
 |---|---|---|
 | claude.ai／Claude 手機 App | 設定中的「個人偏好」（personal preferences），每個對話都會帶入 | 已設定，待回歸測試量測 |
 | claude.ai（替代做法） | 內建記憶：照 README 步驟 2-3 在未用過 connector 的新對話請 Claude 記住 | 0.2.2 已驗證可觸發，非每次 |
-| Claude Code | 使用者層級 `~/.claude/CLAUDE.md`；雲端 session 會帶入 claude.ai 個人偏好 | 待實測 |
+| Claude Code | 外掛程式內建 UserPromptSubmit hook（0.4.0 起，訊息符合字詞時才提醒）；也可放使用者層級 `~/.claude/CLAUDE.md`；雲端 session 會帶入 claude.ai 個人偏好。可設環境變數 `PERSONAL_BRAIN_TOPICS`（自己的專案名稱）與 `PERSONAL_BRAIN_ROOT_ID`（根頁面 ID） | hook 字詞比對已本機測試；Agent 行為待實測 |
 | Codex | 全域 `~/.codex/AGENTS.md` | 待實測 |
 | ChatGPT | 「自訂指令」；外掛程式在一般對話中會自行觸發，這段規則是備援 | 待實測 |
 

@@ -14,6 +14,8 @@ V1（本機 Python MCP + SQLite）已從 `main` 移除。完整程式保存在 g
 |---|---|---|
 | `spec.md` | V2 | 權威規格 |
 | `skills/personal-memory/` | V2 | 共用的記憶 Skill，也是要發布的產物 |
+| `skills/memory-recall/`、`skills/memory-save/` | V2 | Claude Code 用的子代理查詢與背景寫入 Skill，規則引用 `personal-memory/references/` |
+| `hooks/` | V2 | Claude Code 的 UserPromptSubmit 提醒（本機字詞比對） |
 | `.claude-plugin/` | V2 | 外掛程式與 marketplace 設定檔 |
 | `docs/experiments/` | V2 | 實驗計畫與結果 |
 | `docs/v1/` | V1 封存 | V1 規格、README、AGENTS，不再修改 |
@@ -31,7 +33,7 @@ V1（本機 Python MCP + SQLite）已從 `main` 移除。完整程式保存在 g
 
 `skills/personal-memory/` 透過外掛程式發布到 Claude 與 ChatGPT，採漸進式載入：
 
-- `SKILL.md` 只放摘要、路由表與所有情境都適用的核心規則。情境細節放 `references/`（`retrieve.md`、`capture.md`、`update.md`、`page-format.md`），由路由表指示何時讀取。
+- `SKILL.md` 只放摘要、路由表與所有情境都適用的核心規則。情境細節放 `references/`（`retrieve.md`、`capture.md`、`update.md`、`page-format.md`、`shared-skills.md`），由路由表指示何時讀取。
 - 違反後果嚴重的規則（先查 Personal Brain、不補造、沒讀回不宣稱已保存、禁止保存項目、大量刪除先問）同時寫在 `SKILL.md` 核心規則與對應的參考檔，避免沒讀參考檔時遺漏。其他規則只寫在一處。
 - 不寫特定工具名稱或固定呼叫順序。
 - `description` 決定 Skill 是否被觸發，涵蓋的問法要和 `retrieve.md` 的使用情境一致。
