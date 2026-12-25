@@ -67,7 +67,12 @@ const site = {
     try {
       if (url.pathname === '/authorize') return await authorize(request, env);
     } catch (error) {
-      if (error instanceof AuthorizationError && error.redirectTo) return Response.redirect(error.redirectTo, 302);
+      if (error instanceof AuthorizationError && error.redirectTo) {
+        // 只轉回允許的網域，避免本站被當成任意轉址的跳板。
+        const host = new URL(error.redirectTo).hostname.replace(/^\[|\]$/g, '');
+        const loopback = host === 'localhost' || host === '::1' || /^127\./.test(host);
+        if (redirectAllowed({ redirectHost: host, redirectIsLoopback: loopback }, env.ALLOWED_REDIRECT_HOSTS)) return Response.redirect(error.redirectTo, 302);
+      }
       if (error instanceof AuthorizationError || error instanceof CimdFetchError) {
         const message = error instanceof AuthorizationError ? error.description : '無法驗證這個應用程式。';
         return html(page('無法授權', `<p>${String(message || '請從應用程式重新開始連線。').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)}</p>`), 400);

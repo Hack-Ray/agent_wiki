@@ -158,6 +158,6 @@ test('read：對外呼叫超過上限就停，並註明未讀完', async () => {
   const c = makeClient({ token: 't', fetchImpl });
   const pageIdStr = 'c'.repeat(32);
   const out = await read(c, { page: pageIdStr });
-  assert.ok(calls <= 41, `calls=${calls}`);
+  assert.ok(calls <= 31, `calls=${calls}`);
   assert.match(out, /巢狀區塊太多/);
 });
