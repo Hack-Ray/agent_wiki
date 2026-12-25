@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "personal-brain-mcp",
+  "main": "src/index.mjs",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "workers_dev": true,
+  // OAuth 用的 KV。不寫 id：wrangler deploy 與「Deploy to Cloudflare」按鈕會自動建立。
+  "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+  "observability": { "enabled": true }
+}

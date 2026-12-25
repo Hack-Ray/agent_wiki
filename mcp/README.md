@@ -19,6 +19,8 @@ Claude Code 用的 Personal Brain 精簡唯讀 MCP。只有兩個工具：
 
 ## 安裝（只在本機 Claude Code）
 
+要在 claude.ai、手機 App 或 ChatGPT 使用，改看 [`worker/`](../worker/README.md) 的遠端版。
+
 雲端 session 要用的話，還要把 `api.notion.com` 加進環境的網路允許清單，並把 `NOTION_TOKEN` 設成環境的 secret；目前只在本機情境設計與說明。
 
 1. 到 Notion 的 [integrations](https://www.notion.so/profile/integrations) 建一個 internal integration，能力只勾「Read content」。
@@ -44,5 +46,7 @@ Claude Code 用的 Personal Brain 精簡唯讀 MCP。只有兩個工具：
 ```
 node --test mcp/server/brain.test.mjs
 ```
+
+查詢邏輯在 `server/brain-core.mjs`，`worker/src/brain-core.mjs` 是同一份檔案的複本（一鍵部署只能帶走 `worker/` 資料夾），改了要一起複製，測試會檢查兩份是否一致。
 
 用假的 Notion API 測卡片排序、過濾、段落與續讀、stdio 握手。另測 429 重試、卡片庫查詢失敗時降級、路徑含空白與中文時能啟動。真實 Notion API 尚未實測（雲端環境不允許連 api.notion.com）。

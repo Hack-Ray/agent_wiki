@@ -16,6 +16,8 @@ V1（本機 Python MCP + SQLite）已從 `main` 移除。完整程式保存在 g
 | `skills/personal-memory/` | V2 | 共用的記憶 Skill，也是要發布的產物 |
 | `skills/memory-recall/`、`skills/memory-save/` | V2 | Claude Code 用的子代理查詢與背景寫入 Skill，規則引用 `personal-memory/references/` |
 | `hooks/` | V2 | Claude Code 的 UserPromptSubmit 提醒（本機字詞比對） |
+| `mcp/` | V2 實驗 | Claude Code 用的精簡唯讀 MCP 外掛（stdio） |
+| `worker/` | V2 實驗 | 同一套工具的 Cloudflare Workers 遠端版，給 claude.ai、ChatGPT 用；`src/brain-core.mjs` 必須和 `mcp/server/brain-core.mjs` 相同 |
 | `.claude-plugin/` | V2 | 外掛程式與 marketplace 設定檔 |
 | `docs/experiments/` | V2 | 實驗計畫與結果 |
 | `docs/v1/` | V1 封存 | V1 規格、README、AGENTS，不再修改 |

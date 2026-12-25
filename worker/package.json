@@ -1,0 +1,29 @@
+{
+  "name": "personal-brain-mcp",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/worker.test.mjs"
+  },
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "^1.5.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "NOTION_TOKEN": {
+        "description": "Notion internal integration 的 token。到 [notion.so/profile/integrations](https://www.notion.so/profile/integrations) 建立，**只勾 Read content**，再把你的 Personal Brain 頁面分享給它。"
+      },
+      "ACCESS_PASSWORD": {
+        "description": "登入密碼，**至少 16 字**，請用密碼管理器產生。在 claude.ai／ChatGPT 加連接器時要輸入一次。"
+      },
+      "OAUTH_KV": {
+        "description": "存 OAuth 登入資料，自動建立即可。"
+      }
+    }
+  }
+}

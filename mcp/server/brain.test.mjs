@@ -127,7 +127,7 @@ test('429 依 Retry-After 重試', async () => {
 test('stdio：路徑含空白與中文仍能啟動', async () => {
   const { mkdtempSync, copyFileSync } = await import('node:fs');
   const dir = mkdtempSync('/tmp/路徑 測試-');
-  copyFileSync(new URL('./brain.mjs', import.meta.url).pathname, `${dir}/brain.mjs`);
+  for (const f of ['brain.mjs', 'brain-core.mjs']) copyFileSync(new URL(`./${f}`, import.meta.url).pathname, `${dir}/${f}`);
   const p = spawn(process.execPath, [`${dir}/brain.mjs`], { env: { PATH: process.env.PATH } });
   let got = '';
   p.stdout.on('data', (d) => (got += d));
@@ -135,4 +135,11 @@ test('stdio：路徑含空白與中文仍能啟動', async () => {
   await new Promise((r) => setTimeout(r, 300));
   p.kill();
   assert.match(got, /"id":1/);
+});
+
+test('worker 的核心檔與這份一模一樣', async () => {
+  const { readFileSync, existsSync } = await import('node:fs');
+  const workerCopy = new URL('../../worker/src/brain-core.mjs', import.meta.url);
+  if (!existsSync(workerCopy)) return; // 外掛單獨安裝時沒有 worker/
+  assert.equal(readFileSync(workerCopy, 'utf8'), readFileSync(new URL('./brain-core.mjs', import.meta.url), 'utf8'), '改了核心請同步複製到 worker/src/brain-core.mjs');
 });
