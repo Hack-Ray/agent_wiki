@@ -70,7 +70,7 @@ ChatGPT 的外掛程式在一般對話中會自己觸發，不需要額外設定
 
 | 想做的事 | 可以這樣說 | AI 會做什麼 |
 |---|---|---|
-| 查過去的事 | 「我的部落格最近進展如何？」「當初為什麼不用 SSR？」 | 從專案總覽頁開始查，回答附頁面連結，區分目前結論與過去觀點 |
+| 查過去的事 | 「我的部落格最近進展如何？」「當初為什麼不用 SSR？」 | 先搜尋最相關的頁面再讀，回答附頁面連結，區分目前結論與過去觀點 |
 | 保存新經驗 | 「記下來」「更新記憶」「把這次的踩坑存起來」 | 先找相關頁面，有就更新、沒有才新建，寫完讀回確認並附連結 |
 | 修正舊觀點 | 「那個規劃其實已經完成了，記下來」 | 正文直接改寫成現況，被推翻的舊說法與日期、原因記在頁尾的更正紀錄 |
 | 告訴它近況 | 「我昨天調整了一版 CMS」 | 先查是否已經記過；只把真正新增的部分寫進去 |
@@ -91,7 +91,7 @@ ChatGPT 的外掛程式在一般對話中會自己觸發，不需要額外設定
   ```
 - **ChatGPT**：對 Plugin Creator 說「重新同步 Agent Wiki 外掛程式」，確認版本號與 `references/` 檔案都已更新。
 
-**確認拿到新版：** 開新對話輸入 `/personal-memory`，再問「列出你剛載入的 personal-memory SKILL.md 的所有 `##` 標題」。0.3.0 起的第一個標題是「先判斷要不要查」，沒有這一節就還是 0.2.x。要確認是 0.3.1，再問「讀 `references/update.md`，觀點修正的第一條是什麼」，0.3.1 的答案以「正文、表格、標題與狀態直接改寫成現況」開頭，舊版則是「保留舊觀點與它的日期」。要確認是 0.3.2，標題清單中要有「共用 Skill」。
+**確認拿到新版：** 開新對話輸入 `/personal-memory`，再問「列出你剛載入的 personal-memory SKILL.md 的所有 `##` 標題」。0.5.0 有「要做時讀哪一份」，舊版是「依情境讀取細節」。
 
 Claude 記憶裡那條「先載入最新版 Skill」的規則不需要跟著改。
 
@@ -133,7 +133,7 @@ Claude 記憶裡那條「先載入最新版 Skill」的規則不需要跟著改�
 | 路徑 | 說明 |
 |---|---|
 | [`spec.md`](spec.md) | 權威規格 |
-| [`skills/personal-memory/`](skills/personal-memory/) | 記憶 Skill：`SKILL.md` 放核心規則與路由，`references/` 放查詢、保存、更新、頁面格式的細節 |
+| [`skills/personal-memory/`](skills/personal-memory/) | 記憶 Skill：`SKILL.md` 放核心規則與路由，`references/` 放查詢（`retrieve.md`）、寫入（`write.md`）與共用 Skill 的細節 |
 | [`.claude-plugin/`](.claude-plugin/) | 外掛程式與 marketplace 設定 |
 | [`docs/roadmap-v2.1.md`](docs/roadmap-v2.1.md) | V2.1 → V2.3 路線圖 |
 | [`docs/bootstrap-rule.md`](docs/bootstrap-rule.md) | 各平台常駐的觸發規則 |
