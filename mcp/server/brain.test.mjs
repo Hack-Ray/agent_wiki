@@ -70,6 +70,34 @@ test('find：卡片依命中數排序，頁面去掉卡片列、存檔與已出�
   assert.equal(q.body.filter.or.length, 8);
 });
 
+test('find：命中數相同時名稱命中優先，再取較新的', async () => {
+  resetCache();
+  const at = (name, date, id) => { const c = card(name, 'deadlock', 'x', id); c.properties['整理到'] = { type: 'date', date: { start: date } }; return c; };
+  const base = fakeFetch([]);
+  const fetchImpl = async (url, opts) => (url.endsWith('/query')
+    ? { ok: true, status: 200, json: async () => ({ results: [at('舊頁', '2026-01-01', '1'.repeat(32)), at('新頁', '2026-12-01', '2'.repeat(32)), at('deadlock 頁', '2025-01-01', '3'.repeat(32))] }) }
+    : base(url, opts));
+  const out = await find(makeClient({ token: 't', fetchImpl }), ['deadlock']);
+  assert.ok(out.indexOf('卡片：deadlock 頁') < out.indexOf('卡片：新頁'));
+  assert.ok(out.indexOf('卡片：新頁') < out.indexOf('卡片：舊頁'));
+});
+
+test('find：少見的詞比常見詞重要，缺日期不會出錯', async () => {
+  resetCache();
+  const rows = ['1', '2', '3', '4', '5'].map((n) => card(`重試 ${n}`, 'x', 'x', n.repeat(32)));
+  const rare = card('少見', 'E1234', 'x', '6'.repeat(32));
+  rare.id = '7'.repeat(32);
+  rare.properties['整理到'] = { type: 'date', date: null };
+  const base = fakeFetch([]);
+  const fetchImpl = async (url, opts) => (url.endsWith('/query')
+    ? { ok: true, status: 200, json: async () => ({ results: [...rows, rare] }) }
+    : base(url, opts));
+  const out = await find(makeClient({ token: 't', fetchImpl }), ['E1234', '重試']);
+  assert.match(out, /^卡片：少見/m);
+  assert.ok(out.indexOf('卡片：少見') < out.indexOf('卡片：重試'));
+  assert.match(out, new RegExp(`卡片列：.*${'7'.repeat(32)}`));
+});
+
 test('read：純文字、巢狀、段落與續讀', async () => {
   const c = makeClient({ token: 't', fetchImpl: fakeFetch([]) });
   const all = await read(c, { page: PAGE });

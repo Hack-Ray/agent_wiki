@@ -80,6 +80,8 @@ V0.1 不建置：
 
 以上不是永久禁止，而是尚未證明有開發必要。
 
+2026-12-25 使用者同意的例外：`mcp/` 與 `worker/` 的精簡唯讀 MCP。量測顯示每題的固定成本主要是 Notion 官方工具的說明；它只查 Notion，不另存資料。
+
 ---
 
 ## 3. 資料儲存設計
@@ -88,7 +90,7 @@ V0.1 不建置：
 
 第一階段建立獨立的 `Personal Brain Lab` 測試空間。
 
-初期僅使用一般 Notion Page，不使用 Database、Relation 或複雜 Properties。
+初期僅使用一般 Notion Page，不使用 Database、Relation 或複雜 Properties。2026-12-25 使用者同意的例外：「經驗卡片庫」一個 Database，一列是一頁的摘要，隨原頁更新；記憶本身仍在 Page。
 
 建議的最小結構：
 
@@ -178,7 +180,7 @@ Agent 自行決定搜尋策略、資料範圍及需要讀取的內容。
 
 Skill 只描述目標、判斷原則與必要限制。
 
-不強制 Agent 呼叫特定 MCP Tool，也不要求固定的 Search / Read / Update 順序。
+不強制 Agent 呼叫特定 MCP Tool，也不要求固定的 Search / Read / Update 順序。例外：有本 repo 的精簡 MCP 時先用它查卡片；沒有時照一般方式查。
 
 在不同平台上可使用不同工具完成相同目的。
 

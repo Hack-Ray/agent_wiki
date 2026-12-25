@@ -91,7 +91,7 @@ ChatGPT 的外掛程式在一般對話中會自己觸發，不需要額外設定
   ```
 - **ChatGPT**：對 Plugin Creator 說「重新同步 Agent Wiki 外掛程式」，確認版本號與 `references/` 檔案都已更新。
 
-**確認拿到新版：** 開新對話輸入 `/personal-memory`，再問「列出你剛載入的 personal-memory SKILL.md 的所有 `##` 標題」。0.5.0 有「要做時讀哪一份」，舊版是「依情境讀取細節」。0.5.1 的標題沒變，改問「找不到時最後要搜哪一頁」，新版會答「Personal Brain 存檔」。
+**確認拿到新版：** 開新對話輸入 `/personal-memory`，再問「列出你剛載入的 personal-memory SKILL.md 的所有 `##` 標題」。0.5.0 有「要做時讀哪一份」，舊版是「依情境讀取細節」。0.5.1 的標題沒變，改問「找不到時最後要搜哪一頁」，新版會答「Personal Brain 存檔」。0.6.0 改問「更新一頁後還要同步更新什麼」，新版會答經驗卡片。
 
 Claude 記憶裡那條「先載入最新版 Skill」的規則不需要跟著改。
 
@@ -126,7 +126,7 @@ Claude 記憶裡那條「先載入最新版 Skill」的規則不需要跟著改�
 | 獨立子代理檢索 | 3 題中 2 題符合判讀，1 題因測試資料已刪除無法判定 | [Experiment 6](docs/experiments/experiment-6-clean-subagents.md) |
 | Skill 0.2.x 實際使用回饋 | 頁面組織規則、claude.ai 載入方式、保存位置修正 | [Skill 0.2.0 回饋](docs/experiments/skill-0.2.0-review.md) |
 
-主要發現：瓶頸不是搜尋品質，而是 AI 不知道要去查。Notion 搜尋偏關鍵字，但 AI 會自己把口語轉回技術術語再搜，不需要自建索引或向量資料庫。整套系統沒有常駐服務，也沒有程式碼，只有一份 Skill。
+主要發現：瓶頸不是搜尋品質，而是 AI 不知道要去查。Notion 搜尋偏關鍵字，但 AI 會自己把口語轉回技術術語再搜，不需要自建索引或向量資料庫。基本用法沒有常駐服務，也沒有程式碼，只有一份 Skill；`mcp/` 與 `worker/` 是可選的，用來省 token。
 
 ## 專案結構
 
