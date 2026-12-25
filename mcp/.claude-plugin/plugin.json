@@ -1,7 +1,7 @@
 {
   "name": "personal-memory-mcp",
   "displayName": "Personal Memory MCP（實驗）",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "實驗：Claude Code 用的 Personal Brain 精簡唯讀 MCP，只有 brain_find、brain_read 兩個工具，用來減少每次查詢載入的工具說明。需要 NOTION_TOKEN。",
   "author": { "name": "Hack-Ray", "url": "https://github.com/Hack-Ray" },
   "homepage": "https://github.com/Hack-Ray/agent_wiki",

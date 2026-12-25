@@ -117,26 +117,34 @@ export async function find(client, terms, { cardDbTitle = DEFAULT_CARD_DB_TITLE 
 
   let ds = null;
   let hasCards = false;
+  let noDb = false;
   try {
     ds = await cardDataSource(client, cardDbTitle);
+    noDb = !ds;
   } catch (e) {
     out.push(`（卡片庫查詢失敗：${e.message}）`);
   }
   if (ds) try {
     const filter = { or: terms.flatMap((t) => CARD_FIELDS.map((f) => (f === '名稱' ? { property: f, title: { contains: t } } : { property: f, rich_text: { contains: t } }))) };
-    const r = await client.call('POST', `/data_sources/${ds}/query`, { filter, page_size: 25 });
-    const cards = (r.results || []).map((row) => {
+    const r = await client.call('POST', `/data_sources/${ds}/query`, { filter, page_size: 100, sorts: [{ property: '整理到', direction: 'descending' }] });
+    const all = (r.results || []).map((row) => {
       const p = row.properties || {};
       const c = Object.fromEntries(['名稱', '情境', '模式', '結論', '狀態', '驗證範圍', '整理到', '原頁', '關鍵字'].map((k) => [k, prop(p[k])]));
       const hay = CARD_FIELDS.map((k) => c[k]).join(' ').toLowerCase();
-      c.score = terms.filter((t) => hay.includes(t.toLowerCase())).length;
+      c.url = row.id ? pageUrl(row.id.replace(/-/g, '')) : '';
+      c.hits = terms.filter((t) => hay.includes(t.toLowerCase()));
+      c.inName = terms.filter((t) => c['名稱'].toLowerCase().includes(t.toLowerCase())).length;
       return c;
-    }).sort((a, b) => b.score - a.score).slice(0, 4);
+    });
+    // 越少卡片命中的詞越有辨識度（錯誤碼比「重試」重要）；同分時名稱命中優先，再取較新的
+    const df = new Map(terms.map((t) => [t, all.filter((c) => c.hits.includes(t)).length]));
+    for (const c of all) c.score = c.hits.reduce((n, t) => n + Math.log(1 + all.length / df.get(t)), 0);
+    const cards = all.sort((a, b) => b.score - a.score || b.inName - a.inName || b['整理到'].localeCompare(a['整理到'])).slice(0, 4);
     hasCards = cards.length > 0;
     for (const c of cards) {
       const pid = safeId(c['原頁']);
       if (pid) seen.add(pid);
-      out.push(`卡片：${c['名稱']}｜${c['狀態']}｜${c['整理到']}\n情境：${c['情境']}\n結論：${c['結論']}\n驗證：${c['驗證範圍']}\n原頁：${c['原頁']}`);
+      out.push(`卡片：${c['名稱']}｜${c['狀態']}｜${c['整理到']}\n情境：${c['情境']}\n結論：${c['結論']}\n驗證：${c['驗證範圍']}\n原頁：${c['原頁']}${c.url ? `\n卡片列：${c.url}` : ''}`);
     }
   } catch (e) {
     out.push(`（卡片庫查詢失敗：${e.message}）`);
@@ -164,9 +172,10 @@ export async function find(client, terms, { cardDbTitle = DEFAULT_CARD_DB_TITLE 
   const list = (ps) => ps.map(([id, h]) => `- ${h.title} ${pageUrl(id)}`).join('\n');
   const exact = pages.filter(([, h]) => h.rank > 0).slice(0, 5);
   const fuzzy = pages.filter(([, h]) => h.rank === 0).slice(0, Math.min(2, 5 - exact.length));
-  if (!hasCards && !exact.length) out.push(`沒有直接符合：${terms.join('、')}。換同義詞或術語再試；仍沒有就說找不到。${fuzzy.length ? '' : '若查什麼都是空的，可能是 Notion 連線還沒分享到記憶根頁。'}`);
+  if (!hasCards && !exact.length) out.push(`沒有直接符合：${terms.join('、')}。換同義詞或術語再試；仍沒有就改用 Notion 全文搜尋（這裡不比對內文），再沒有才說找不到。${fuzzy.length ? '' : '若查什麼都是空的，可能是 Notion 連線還沒分享到記憶根頁。'}`);
   if (exact.length) out.push('標題相符的頁：\n' + list(exact));
   if (fuzzy.length) out.push('標題不含關鍵字、可能不相關的頁：\n' + list(fuzzy));
+  if (noDb) out.push(`（找不到標題含「${cardDbTitle}」的卡片庫，只比對了頁面標題）`);
   return out.join('\n\n');
 }
 
@@ -233,7 +242,7 @@ const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05
 export async function handle(msg, client, opts = {}) {
   const { id, method, params } = msg;
   const ok = (result) => ({ jsonrpc: '2.0', id, result });
-  if (method === 'initialize') return ok({ protocolVersion: PROTOCOL_VERSIONS.includes(params?.protocolVersion) ? params.protocolVersion : PROTOCOL_VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: 'personal-memory-mcp', version: '0.2.1' } });
+  if (method === 'initialize') return ok({ protocolVersion: PROTOCOL_VERSIONS.includes(params?.protocolVersion) ? params.protocolVersion : PROTOCOL_VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: 'personal-memory-mcp', version: '0.2.2' } });
   if (method === 'tools/list') return ok({ tools: TOOLS });
   if (method === 'tools/call') {
     try {

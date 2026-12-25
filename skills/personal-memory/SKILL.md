@@ -32,7 +32,7 @@ Claude Code 交給子代理時，前兩份由子代理讀，你不用讀。
 | 要做的事 | 讀取 |
 |---|---|
 | 查詢、找類似經驗、回答 | `references/retrieve.md` |
-| 保存、更新、修正觀點、新建或拆分頁面 | `references/write.md` |
+| 保存、更新、修正觀點、新建或拆分頁面、同步經驗卡片 | `references/write.md` |
 | 重複性工作、整理成 skill | `references/shared-skills.md` |
 
 ## 不卡住對話
