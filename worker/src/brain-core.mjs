@@ -82,7 +82,7 @@ function linked(rt) {
   return items.map((t, i) => {
     const text = t.plain_text || '';
     // 同一個連結可能因粗體等樣式被切成幾段，只在最後一段附網址。
-    return ids[i] && ids[i] !== ids[i + 1] && !text.includes(ids[i]) ? `${text} ${pageUrl(ids[i])} ` : text;
+    return ids[i] && ids[i] !== ids[i + 1] && !text.replace(/-/g, '').includes(ids[i]) ? `${text} ${pageUrl(ids[i])} ` : text;
   }).join('').trimEnd();
 }
 
@@ -116,10 +116,11 @@ export async function find(client, terms, { cardDbTitle = DEFAULT_CARD_DB_TITLE 
   const seen = new Set();
 
   let ds = null;
+  let hasCards = false;
   try {
     ds = await cardDataSource(client, cardDbTitle);
   } catch (e) {
-    out.push(`（卡片庫查詢失敗：${e.message}；只列標題相符的頁）`);
+    out.push(`（卡片庫查詢失敗：${e.message}）`);
   }
   if (ds) try {
     const filter = { or: terms.flatMap((t) => CARD_FIELDS.map((f) => (f === '名稱' ? { property: f, title: { contains: t } } : { property: f, rich_text: { contains: t } }))) };
@@ -131,13 +132,14 @@ export async function find(client, terms, { cardDbTitle = DEFAULT_CARD_DB_TITLE 
       c.score = terms.filter((t) => hay.includes(t.toLowerCase())).length;
       return c;
     }).sort((a, b) => b.score - a.score).slice(0, 4);
+    hasCards = cards.length > 0;
     for (const c of cards) {
       const pid = safeId(c['原頁']);
       if (pid) seen.add(pid);
       out.push(`卡片：${c['名稱']}｜${c['狀態']}｜${c['整理到']}\n情境：${c['情境']}\n結論：${c['結論']}\n驗證：${c['驗證範圍']}\n原頁：${c['原頁']}`);
     }
   } catch (e) {
-    out.push(`（卡片庫查詢失敗：${e.message}；只列標題相符的頁）`);
+    out.push(`（卡片庫查詢失敗：${e.message}）`);
   }
 
   const hits = new Map();
@@ -154,12 +156,15 @@ export async function find(client, terms, { cardDbTitle = DEFAULT_CARD_DB_TITLE 
     }
   }
   // Notion 搜尋是模糊比對，會帶回標題不含關鍵字的頁：分開列並標明，免得被當成相符。
-  const inTitle = (title) => terms.some((t) => t.toLowerCase().split(/\s+/).every((w) => title.toLowerCase().includes(w)));
-  const pages = [...hits.entries()].sort((a, b) => b[1].n - a[1].n);
+  const norm = (x) => x.normalize('NFKC').toLowerCase();
+  const words = terms.map((t) => norm(t).split(/\s+/));
+  // 標題含某個詞的幾成字：1＝整個詞都在，0＝完全沒有
+  const rank = (title) => Math.max(...words.map((ws) => ws.filter((w) => norm(title).includes(w)).length / ws.length));
+  const pages = [...hits.entries()].map(([id, h]) => [id, { ...h, rank: rank(h.title) }]).sort((a, b) => b[1].rank - a[1].rank || b[1].n - a[1].n);
   const list = (ps) => ps.map(([id, h]) => `- ${h.title} ${pageUrl(id)}`).join('\n');
-  const exact = pages.filter(([, h]) => inTitle(h.title)).slice(0, 5);
-  const fuzzy = pages.filter(([, h]) => !inTitle(h.title)).slice(0, Math.min(2, 5 - exact.length));
-  if (!out.length && !exact.length) out.push(`沒有直接符合：${terms.join('、')}。換同義詞或術語再試；仍沒有就說找不到。${fuzzy.length ? '' : '若查什麼都是空的，可能是 Notion 連線還沒分享到記憶根頁。'}`);
+  const exact = pages.filter(([, h]) => h.rank > 0).slice(0, 5);
+  const fuzzy = pages.filter(([, h]) => h.rank === 0).slice(0, Math.min(2, 5 - exact.length));
+  if (!hasCards && !exact.length) out.push(`沒有直接符合：${terms.join('、')}。換同義詞或術語再試；仍沒有就說找不到。${fuzzy.length ? '' : '若查什麼都是空的，可能是 Notion 連線還沒分享到記憶根頁。'}`);
   if (exact.length) out.push('標題相符的頁：\n' + list(exact));
   if (fuzzy.length) out.push('標題不含關鍵字、可能不相關的頁：\n' + list(fuzzy));
   return out.join('\n\n');
@@ -216,7 +221,7 @@ export async function read(client, { page, section, offset = 0 }) {
     if (end < 0) end = all.length;
     text = all.slice(start, end).join('\n');
   }
-  if (offset > 0 && offset >= text.length) return `「${title}」已到結尾（共 ${text.length} 字），沒有更多內容。`;
+  if (offset > 0 && offset >= text.length) return `「${title}」已到結尾（共 ${text.length} 字）${truncated ? '；頁面太長，後面未讀入，可改讀子頁。' : '，沒有更多內容。'}`;
   const chunk = text.slice(offset, offset + PAGE_LIMIT);
   const more = offset + PAGE_LIMIT < text.length ? `\n…（還有 ${text.length - offset - PAGE_LIMIT} 字，用 offset=${offset + PAGE_LIMIT} 續讀）` : '';
   const cut = truncated ? '\n…（頁面太長或巢狀區塊太多，後面未讀入；可改讀子頁）' : '';

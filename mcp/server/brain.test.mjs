@@ -199,3 +199,12 @@ test('read：內文的 Notion 連結附網址，外部連結與標題不附；�
   assert.match(out, /^外部$/m);
   assert.match(await read(c, { page: A, offset: 9999 }), /已到結尾/);
 });
+
+test('find：多字詞只有部分符合時仍排在不相關頁之前', async () => {
+  resetCache();
+  const out = await find(searchOnly(['misc', 'other', 'Deadlock 分析', 'ＥＯＳ 紀錄']), ['SQL Server deadlock', 'EOS']);
+  const [exact] = out.split('標題不含關鍵字');
+  assert.match(exact, /Deadlock 分析/);
+  assert.match(exact, /ＥＯＳ 紀錄/);
+  assert.doesNotMatch(exact, /misc|沒有直接符合/);
+});

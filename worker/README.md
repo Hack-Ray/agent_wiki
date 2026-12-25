@@ -24,7 +24,7 @@
 1. 登入或註冊 Cloudflare，再連結 GitHub。
 2. 設定頁照這樣填，然後按 **Deploy**：
    - Project name：`personal-brain-mcp`
-   - Build command：**留空**（填任何字都會讓建置失敗）
+   - Build command：**留空**（不需要 build；誤填會讓建置失敗）
    - Deploy command：保持預設
    - Path（在 Advanced settings）：保持自動帶入的值
    - 如果頁面有列出 `NOTION_TOKEN`、`ACCESS_PASSWORD` 兩欄就直接填；只看到空白的 Variable name／value 則留空，那是建置變數，伺服器讀不到。
@@ -38,7 +38,7 @@
 | 症狀 | 原因 |
 |---|---|
 | 建置失敗，之後顯示「This Worker does not exist」且刪不掉 | 建置沒成功，Worker 沒建立。確認 Build command 是空的再重跑；留下的空殼不影響使用 |
-| 授權頁顯示「尚未設定存取密碼」 | secret 加到 Build 區塊、名稱打錯，或密碼不到 16 字 |
+| 授權頁顯示「尚未設定存取密碼」 | secret 加到 Build 區塊、名稱打錯、密碼不到 16 字，或用了含 `change me` 的範例值 |
 | 登入成功但查什麼都是空的 | Notion 連線沒分享到記憶根頁（步驟 1 的第 3 點） |
 
 ### 3. 加到 claude.ai（手機 App 會自動同步）
@@ -81,7 +81,9 @@ KV 不需要事先建立，第一次 `wrangler deploy` 會自動建立。
 
 ## 更新
 
-一鍵部署建立的是獨立的新 repo，不是 fork，不會自動跟著這個 repo 更新，也沒有 Sync fork 按鈕。要更新時，把這個 repo `worker/` 底下的檔案複製到你那個 repo 的根目錄並 commit，Cloudflare 會自動重新部署。用指令部署的人則在自己的 clone 拉新版後再 `npm run deploy`。
+如果 Worker 直接連到原 repo（擁有者自己部署時），合併到 `main` 就會自動重新部署，不用做其他事。
+
+其他人一鍵部署建立的是獨立的新 repo，不是 fork，不會自動跟著這個 repo 更新，也沒有 Sync fork 按鈕。要更新時，把這個 repo `worker/` 底下的檔案複製到你那個 repo 的根目錄並 commit，Cloudflare 會自動重新部署。用指令部署的人則在自己的 clone 拉新版後再 `npm run deploy`。
 
 ## 停用或換密碼
 
