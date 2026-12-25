@@ -14,7 +14,7 @@ arguments: [content]
 
 $ARGUMENTS
 
-上面的路徑若仍是字面的 `${CLAUDE_SKILL_DIR}`（沒被換成實際路徑），代表你不在 Claude Code 的子代理裡：不要照本檔做，改照 personal-memory Skill 先回答、再寫入。
+下方「做法」裡的規則檔路徑若仍以 `$` 開頭（沒被換成實際路徑），代表你不在 Claude Code 的子代理裡：不要照本檔做，改照 personal-memory Skill 先回答、再寫入。
 
 ## 做法
 
