@@ -1,9 +1,8 @@
 ---
 name: memory-recall
 description: >
-  只在 personal-memory Skill 要查 Personal Brain 時使用（Claude Code）。在獨立的子代理裡
-  查 Notion「Personal Brain Lab」，只把精簡摘要與頁面連結交回主對話。參數寫要查的問題，
-  加上主對話裡和它有關的脈絡（專案、症狀、錯誤訊息、使用者原話）。
+  僅限 Claude Code，由 personal-memory 呼叫：在子代理查 Personal Brain，只回傳摘要。
+  參數寫問題與相關脈絡。
 context: fork
 background: false
 arguments: [question]
@@ -16,11 +15,13 @@ arguments: [question]
 
 $ARGUMENTS
 
+下方「做法」裡的規則檔路徑若仍以 `$` 開頭（沒被換成實際路徑），代表你不在 Claude Code 的子代理裡：不要照本檔做，改照 personal-memory Skill 直接查詢與回答。
+
 ## 做法
 
-依 `../personal-memory/references/retrieve.md` 查詢：守查詢預算、限定範圍只看標題、讀最相關的 1～2 頁。問題是排查或設計時，再用「類似情境」查法搜一次。
+依 `${CLAUDE_SKILL_DIR}/../personal-memory/references/retrieve.md` 查詢：守查詢預算、限定範圍只看標題、讀最相關的 1～2 頁。問題是排查或設計時，再用「類似情境」查法搜一次。
 
-查詢回饋（換詞後才命中、要把使用者說法補進該頁「搜尋關鍵字」）不要在這裡寫入。把要補的詞寫在回報裡，由主對話交給 `memory-save`。
+查詢回饋不要在這裡寫入。只有「第一組關鍵字沒命中、換詞後才找到，且讀過全文確認就是這頁」時，才在回報寫查詢回饋：最多 5 個詞，只放第一組裡使用者的說法、錯誤碼或症狀描述，不放一般字詞、不放禁止保存的項目、不放頁面已有的詞。第一次就命中時省略這一行。由主對話交給 `memory-save` 寫入。
 
 ## 回報格式
 
@@ -33,6 +34,7 @@ $ARGUMENTS
 類似經驗：<跨專案或不同模組的同類案例，說明相同與不同處；沒有就寫「無」>
 找不到：<查了哪些關鍵字仍沒有的部分；沒有就省略>
 查詢回饋：<頁面連結>：<建議補進搜尋關鍵字的詞>；沒有就省略
+用量：search <次數>／fetch <次數>，讀過的頁：<標題>
 ```
 
 ## 規則

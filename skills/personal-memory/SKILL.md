@@ -42,8 +42,8 @@ Personal Brain 指 Notion 的「Personal Brain Lab」頁面與其子頁，不使
 
 ## 不卡住對話
 
-- 環境有 `memory-recall`、`memory-save` 這兩個 Skill 時（Claude Code），查詢交給 `memory-recall`，保存交給 `memory-save`。前者在獨立的子代理查完只回傳摘要；後者在背景寫入，不必等它完成就可以繼續回答。背景保存完成前，只能說「背景保存中」，不能說已保存。
-- 沒有這兩個 Skill 的平台，先回答使用者，保存放在回答之後；不要先寫入再回答。
+- 在 Claude Code（能開子代理、有 `memory-recall`、`memory-save` 兩個 Skill）時，查詢交給 `memory-recall`，保存交給 `memory-save`。前者在獨立的子代理查完只回傳摘要；後者在背景寫入，不必等它完成就可以繼續回答。背景保存完成前，只能說「背景保存中」，不能說已保存。`memory-recall` 的回報有「查詢回饋」時，回答後直接把它交給 `memory-save` 補進該頁搜尋關鍵字，不用先問使用者；這是讓下次一次命中的必要步驟，不是可選建議。
+- 其他平台（claude.ai、ChatGPT 等）即使看得到這兩個 Skill 也不要用，直接查詢；保存放在回答之後，不要先寫入再回答。
 
 ## 核心規則
 
