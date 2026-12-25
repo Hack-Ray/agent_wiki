@@ -50,7 +50,7 @@ V1（本機 Python MCP + SQLite）已從 `main` 移除。完整程式保存在 g
 
 ## Notion 操作
 
-- 記憶位置只有 `Personal Brain Lab` 與其子頁，不使用 Notion Memory 或其他資料庫。
+- 記憶位置只有 `Personal Brain Lab` 與其子頁，不使用 Notion Memory 或其他資料庫。拆頁前的原文放在它外面的「Personal Brain 存檔」頁，平常從現況頁的連結讀。
 - 觀點改變時正文改寫成現況，舊說法與日期移到頁尾「舊觀點／更正紀錄」（做法見 `write.md`）。
 - 刪除、搬移、覆蓋或大量修改 Notion 頁面前，先取得使用者同意；唯一例外是照 `write.md` 的步驟拆頁。寫入後讀回確認。
 
