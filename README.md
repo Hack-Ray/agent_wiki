@@ -134,6 +134,8 @@ Claude 記憶裡那條「先載入最新版 Skill」的規則不需要跟著改�
 |---|---|
 | [`spec.md`](spec.md) | 權威規格 |
 | [`skills/personal-memory/`](skills/personal-memory/) | 記憶 Skill：`SKILL.md` 放核心規則與路由，`references/` 放查詢（`retrieve.md`）、寫入（`write.md`）與共用 Skill 的細節 |
+| [`mcp/`](mcp/) | 實驗：Claude Code 用的精簡唯讀 MCP（兩個工具，省工具說明的 token） |
+| [`worker/`](worker/) | 實驗：同一套工具的遠端版，一鍵部署到 Cloudflare，給 claude.ai、手機 App、ChatGPT 用 |
 | [`.claude-plugin/`](.claude-plugin/) | 外掛程式與 marketplace 設定 |
 | [`docs/roadmap-v2.1.md`](docs/roadmap-v2.1.md) | V2.1 → V2.3 路線圖 |
 | [`docs/bootstrap-rule.md`](docs/bootstrap-rule.md) | 各平台常駐的觸發規則 |

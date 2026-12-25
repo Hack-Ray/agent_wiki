@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "personal-brain-mcp",
+  "main": "src/index.mjs",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "workers_dev": true,
+  // OAuth 用的 KV。不寫 id：wrangler deploy 與「Deploy to Cloudflare」按鈕會自動建立。
+  "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+  // 依 IP 限速：登入每分鐘 5 次；授權頁與註冊每分鐘 20 次（減緩 KV 寫入額度被耗盡，無法完全防止）。
+  // namespace_id 在同一個 Cloudflare 帳號內共用，若別的 Worker 也用這兩個數字請改掉。
+  "ratelimits": [
+    { "name": "LOGIN_LIMITER", "namespace_id": "41001", "simple": { "limit": 5, "period": 60 } },
+    { "name": "PAGE_LIMITER", "namespace_id": "41002", "simple": { "limit": 20, "period": 60 } }
+  ],
+  "observability": { "enabled": true }
+}
