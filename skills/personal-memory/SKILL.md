@@ -11,7 +11,7 @@ description: >
 ---
 # Personal Memory
 
-Personal Brain 指 Notion 的「Personal Brain Lab」頁面與其子頁，不使用 Notion Memory、Memories database 或其他頁面。可用任何已授權的 Notion 存取工具。
+Personal Brain 指 Notion 的「Personal Brain Lab」頁面與其子頁，不使用 Notion Memory、Memories database 或其他頁面。唯一例外是「Personal Brain 存檔」頁：放拆頁前的原文，平常只從現況頁的「原文存檔」連結讀，沒命中時的查法見 `retrieve.md`。可用任何已授權的 Notion 存取工具。
 
 ## 先判斷要不要查
 
