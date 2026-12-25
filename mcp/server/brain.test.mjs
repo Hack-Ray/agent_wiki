@@ -161,3 +161,41 @@ test('read：對外呼叫超過上限就停，並註明未讀完', async () => {
   assert.ok(calls <= 31, `calls=${calls}`);
   assert.match(out, /巢狀區塊太多/);
 });
+
+const searchOnly = (titles) => makeClient({ token: 't', fetchImpl: async (url, o) => ({ ok: true, status: 200, json: async () => ({
+  results: JSON.parse(o.body).filter.value === 'data_source' ? [] : titles.map((t, i) => ({ id: String(i).repeat(32), parent: { type: 'page_id' }, properties: { title: { type: 'title', title: rt(t) } } })),
+}) }) });
+
+test('find：標題不含關鍵字的頁分開標明，最多 2 頁', async () => {
+  resetCache();
+  const out = await find(searchOnly(['無關甲', 'Deadlock 分析', '無關乙', '無關丙']), ['deadlock']);
+  const [exact, fuzzy] = out.split('標題不含關鍵字');
+  assert.match(exact, /標題相符的頁：\n- Deadlock 分析/);
+  assert.doesNotMatch(exact, /無關/);
+  assert.equal(fuzzy.match(/無關/g).length, 2);
+});
+
+test('find：只有模糊結果時先說沒有直接符合；全空時提示檢查分享', async () => {
+  resetCache();
+  const fuzzyOnly = await find(searchOnly(['無關甲']), ['zzq']);
+  assert.match(fuzzyOnly, /^沒有直接符合：zzq/);
+  assert.doesNotMatch(fuzzyOnly, /還沒分享/);
+  assert.match(await find(searchOnly([]), ['zzq']), /還沒分享/);
+});
+
+test('read：內文的 Notion 連結附網址，外部連結與標題不附；續讀超過結尾有說明', async () => {
+  const A = 'a'.repeat(32), M = 'b'.repeat(32), L = 'c'.repeat(32);
+  const para = (type, items) => ({ id: 'x', type, [type]: { rich_text: items } });
+  const c = makeClient({ token: 't', fetchImpl: async (url) => ({ ok: true, status: 200, json: async () => (url.includes('/pages/') ? { properties: { title: { type: 'title', title: rt('頁') } } } : { results: [
+    para('heading_2', [{ plain_text: '標題', href: `/${L}` }]),
+    para('bulleted_list_item', [{ type: 'mention', plain_text: '子頁', mention: { type: 'page', page: { id: M } } }, { plain_text: '：說明' }]),
+    para('paragraph', [{ plain_text: '粗', href: `https://www.notion.so/x-${L}` }, { plain_text: '體', href: `https://www.notion.so/x-${L}` }]),
+    para('paragraph', [{ plain_text: '外部', href: `https://evilnotion.so/${L}` }]),
+  ] }) }) });
+  const out = await read(c, { page: A });
+  assert.match(out, /^## 標題$/m);
+  assert.ok(out.includes(`- 子頁 https://app.notion.com/p/${M} ：說明`));
+  assert.ok(out.includes(`粗體 https://app.notion.com/p/${L}`));
+  assert.match(out, /^外部$/m);
+  assert.match(await read(c, { page: A, offset: 9999 }), /已到結尾/);
+});

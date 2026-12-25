@@ -69,6 +69,23 @@ export const pageId = (s) => {
 const safeId = (s) => { try { return pageId(s); } catch { return null; } };
 const pageUrl = (id) => `https://app.notion.com/p/${id.replace(/-/g, '')}`;
 
+// 內文專用：指向 Notion 頁面的連結附上網址，讀的人才能接著開；外部連結只留文字。
+function linkedPage(t) {
+  if (t.type === 'mention') return t.mention?.type === 'page' ? safeId(t.mention.page?.id) : null;
+  const href = t.href || '';
+  if (/^\/[^/]/.test(href)) return safeId(href);
+  try { return /(^|\.)notion\.(so|com|site)$/.test(new URL(href).hostname) ? safeId(href) : null; } catch { return null; }
+}
+function linked(rt) {
+  const items = rt || [];
+  const ids = items.map(linkedPage);
+  return items.map((t, i) => {
+    const text = t.plain_text || '';
+    // 同一個連結可能因粗體等樣式被切成幾段，只在最後一段附網址。
+    return ids[i] && ids[i] !== ids[i + 1] && !text.includes(ids[i]) ? `${text} ${pageUrl(ids[i])} ` : text;
+  }).join('').trimEnd();
+}
+
 const titleOf = (props) => Object.values(props || {}).filter((p) => p && p.type === 'title').map(prop)[0] || '';
 function prop(p) {
   if (!p) return '';
@@ -136,9 +153,15 @@ export async function find(client, terms, { cardDbTitle = DEFAULT_CARD_DB_TITLE 
       hits.set(id, h);
     }
   }
-  const pages = [...hits.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 5);
-  if (pages.length) out.push('標題相符的頁：\n' + pages.map(([id, h]) => `- ${h.title} ${pageUrl(id)}`).join('\n'));
-  if (!out.length) return `沒有找到：${terms.join('、')}。換同義詞或術語再試；仍沒有就說找不到。`;
+  // Notion 搜尋是模糊比對，會帶回標題不含關鍵字的頁：分開列並標明，免得被當成相符。
+  const inTitle = (title) => terms.some((t) => t.toLowerCase().split(/\s+/).every((w) => title.toLowerCase().includes(w)));
+  const pages = [...hits.entries()].sort((a, b) => b[1].n - a[1].n);
+  const list = (ps) => ps.map(([id, h]) => `- ${h.title} ${pageUrl(id)}`).join('\n');
+  const exact = pages.filter(([, h]) => inTitle(h.title)).slice(0, 5);
+  const fuzzy = pages.filter(([, h]) => !inTitle(h.title)).slice(0, Math.min(2, 5 - exact.length));
+  if (!out.length && !exact.length) out.push(`沒有直接符合：${terms.join('、')}。換同義詞或術語再試；仍沒有就說找不到。${fuzzy.length ? '' : '若查什麼都是空的，可能是 Notion 連線還沒分享到記憶根頁。'}`);
+  if (exact.length) out.push('標題相符的頁：\n' + list(exact));
+  if (fuzzy.length) out.push('標題不含關鍵字、可能不相關的頁：\n' + list(fuzzy));
   return out.join('\n\n');
 }
 
@@ -157,15 +180,15 @@ async function children(client, id, depth, lines, budget) {
         case 'heading_1': line = `# ${plain(v.rich_text)}`; break;
         case 'heading_2': line = `## ${plain(v.rich_text)}`; break;
         case 'heading_3': line = `### ${plain(v.rich_text)}`; break;
-        case 'bulleted_list_item': case 'to_do': case 'toggle': line = `${pad}- ${plain(v.rich_text)}`; break;
-        case 'numbered_list_item': line = `${pad}1. ${plain(v.rich_text)}`; break;
+        case 'bulleted_list_item': case 'to_do': case 'toggle': line = `${pad}- ${linked(v.rich_text)}`; break;
+        case 'numbered_list_item': line = `${pad}1. ${linked(v.rich_text)}`; break;
         case 'code': line = '```\n' + plain(v.rich_text).replace(/^(#{1,3}) /gm, '$1\u00a0') + '\n```'; break;
-        case 'table_row': line = `${pad}| ${(v.cells || []).map(plain).join(' | ')} |`; break;
+        case 'table_row': line = `${pad}| ${(v.cells || []).map(linked).join(' | ')} |`; break;
         case 'child_page': line = `${pad}[子頁] ${v.title} ${pageUrl(b.id)}`; break;
         case 'child_database': line = `${pad}[資料庫] ${v.title}`; break;
         case 'link_to_page': line = `${pad}[連結] ${pageUrl(v.page_id || v.database_id || '')}`; break;
         case 'divider': line = '---'; break;
-        default: line = v.rich_text ? `${pad}${plain(v.rich_text)}` : '';
+        default: line = v.rich_text ? `${pad}${linked(v.rich_text)}` : '';
       }
       if (line) { lines.push(line); budget.chars += line.length + 1; }
       if (b.has_children && depth < 3 && !['child_page', 'child_database'].includes(b.type)) await children(client, b.id, depth + 1, lines, budget);
@@ -193,6 +216,7 @@ export async function read(client, { page, section, offset = 0 }) {
     if (end < 0) end = all.length;
     text = all.slice(start, end).join('\n');
   }
+  if (offset > 0 && offset >= text.length) return `「${title}」已到結尾（共 ${text.length} 字），沒有更多內容。`;
   const chunk = text.slice(offset, offset + PAGE_LIMIT);
   const more = offset + PAGE_LIMIT < text.length ? `\n…（還有 ${text.length - offset - PAGE_LIMIT} 字，用 offset=${offset + PAGE_LIMIT} 續讀）` : '';
   const cut = truncated ? '\n…（頁面太長或巢狀區塊太多，後面未讀入；可改讀子頁）' : '';
@@ -204,7 +228,7 @@ const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05
 export async function handle(msg, client, opts = {}) {
   const { id, method, params } = msg;
   const ok = (result) => ({ jsonrpc: '2.0', id, result });
-  if (method === 'initialize') return ok({ protocolVersion: PROTOCOL_VERSIONS.includes(params?.protocolVersion) ? params.protocolVersion : PROTOCOL_VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: 'personal-memory-mcp', version: '0.2.0' } });
+  if (method === 'initialize') return ok({ protocolVersion: PROTOCOL_VERSIONS.includes(params?.protocolVersion) ? params.protocolVersion : PROTOCOL_VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: 'personal-memory-mcp', version: '0.2.1' } });
   if (method === 'tools/list') return ok({ tools: TOOLS });
   if (method === 'tools/call') {
     try {
