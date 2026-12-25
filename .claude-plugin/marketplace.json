@@ -16,7 +16,7 @@
       "name": "personal-memory-mcp",
       "source": "./mcp",
       "description": "實驗：Claude Code 用的 Personal Brain 精簡唯讀 MCP（brain_find、brain_read）。需要 NOTION_TOKEN，和 personal-memory 一起用。",
-      "version": "0.2.0"
+      "version": "0.2.1"
     }
   ]
 }

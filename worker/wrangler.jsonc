@@ -5,6 +5,8 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["global_fetch_strictly_public"],
   "workers_dev": true,
+  // 保留在 Cloudflare 後台加的一般變數，重新部署時不清掉（secret 本來就會保留）。
+  "keep_vars": true,
   // OAuth 用的 KV。不寫 id：wrangler deploy 與「Deploy to Cloudflare」按鈕會自動建立。
   "kv_namespaces": [{ "binding": "OAUTH_KV" }],
   // 依 IP 限速：登入每分鐘 5 次；授權頁與註冊每分鐘 20 次（減緩 KV 寫入額度被耗盡，無法完全防止）。
