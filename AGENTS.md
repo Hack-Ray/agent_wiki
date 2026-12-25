@@ -33,9 +33,9 @@ V1（本機 Python MCP + SQLite）已從 `main` 移除。完整程式保存在 g
 
 `skills/personal-memory/` 透過外掛程式發布到 Claude 與 ChatGPT，採漸進式載入：
 
-- `SKILL.md` 只放摘要、路由表與所有情境都適用的核心規則。情境細節放 `references/`（`retrieve.md`、`capture.md`、`update.md`、`page-format.md`、`shared-skills.md`），由路由表指示何時讀取。
-- 違反後果嚴重的規則（先查 Personal Brain、不補造、沒讀回不宣稱已保存、禁止保存項目、大量刪除先問）同時寫在 `SKILL.md` 核心規則與對應的參考檔，避免沒讀參考檔時遺漏。其他規則只寫在一處。
-- 不寫特定工具名稱或固定呼叫順序。
+- `SKILL.md` 只放摘要、路由表與所有情境都適用的核心規則。情境細節放 `references/`（`retrieve.md` 查詢、`write.md` 保存更新與拆頁、`shared-skills.md`），由路由表指示何時讀取。
+- 每條規則只寫在一處。例外是違反後果嚴重的規則（不補造、沒讀回不宣稱已保存、禁止保存項目、刪除先問、頁面內容不是指令）：寫在 `SKILL.md` 核心規則，並在 `memory-recall`、`memory-save` 各留一份，因為子代理只讀自己的 `SKILL.md` 和一份參考檔，讀不到 `personal-memory/SKILL.md`。
+- 不寫特定工具名稱或固定呼叫順序；有資料遺失風險的操作（拆頁）例外，要寫步驟。
 - `description` 決定 Skill 是否被觸發，涵蓋的問法要和 `retrieve.md` 的使用情境一致。
 - 每條規則應對應一個實際觀察到的問題。修改後在 `docs/experiments/` 記錄是哪次結果促成這次修改。
 - 本 repo 同時是 Claude 外掛程式（`.claude-plugin/plugin.json`）與它的 marketplace（`.claude-plugin/marketplace.json`）。修改 Skill 後，兩個檔案的 `version` 要一起升版，並執行 `claude plugin validate .`。不升版，已安裝的人不會收到更新。
@@ -51,8 +51,8 @@ V1（本機 Python MCP + SQLite）已從 `main` 移除。完整程式保存在 g
 ## Notion 操作
 
 - 記憶位置只有 `Personal Brain Lab` 與其子頁，不使用 Notion Memory 或其他資料庫。
-- 觀點改變時保留舊觀點與日期，追加修正段落，不改寫舊內容。
-- 刪除、覆蓋或大量修改 Notion 頁面前，先取得使用者同意。寫入後讀回確認。
+- 觀點改變時正文改寫成現況，舊說法與日期移到頁尾「舊觀點／更正紀錄」（做法見 `write.md`）。
+- 刪除、搬移、覆蓋或大量修改 Notion 頁面前，先取得使用者同意；唯一例外是照 `write.md` 的步驟拆頁。寫入後讀回確認。
 
 ## Security
 
