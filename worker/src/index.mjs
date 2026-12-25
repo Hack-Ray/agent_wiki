@@ -2,26 +2,39 @@
 // /mcp 是 MCP 端點，需要 OAuth 存取權杖；/authorize 是登入頁（輸入 ACCESS_PASSWORD）。
 import { OAuthProvider, AuthorizationError, CimdFetchError } from '@cloudflare/workers-oauth-provider';
 import { mcpHttp } from './mcp-http.mjs';
-import { MIN_PASSWORD, passwordMatches, isLocked, recordFailure, page, consentPage } from './login.mjs';
+import { MIN_PASSWORD, passwordConfigured, passwordMatches, redirectAllowed, page, consentPage } from './login.mjs';
 
 const html = (body, status = 200, headers = new Headers()) => {
   headers.set('Content-Type', 'text/html; charset=utf-8');
   headers.set('Cache-Control', 'no-store');
-  headers.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'");
+  // 不要加 form-action：Chrome 會連登入後跳回 claude.ai／ChatGPT 的轉址一起擋掉。
+  headers.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'");
   headers.set('X-Frame-Options', 'DENY');
   return new Response(body, { status, headers });
 };
 
 const mcpApi = { fetch: (request, env) => mcpHttp(request, env) };
 
+// 依 IP 限速（Workers Rate Limiting，不佔 KV 寫入額度）。沒有綁定時（例如舊設定）就不限。
+async function limited(limiter, request) {
+  if (!limiter) return false;
+  const { success } = await limiter.limit({ key: request.headers.get('CF-Connecting-IP') || 'unknown' });
+  return !success;
+}
+const tooMany = () => html(page('嘗試次數太多', '<p>請一分鐘後再試。</p>'), 429);
+
 async function authorize(request, env) {
   const oauth = env.OAUTH_PROVIDER;
-  if (!env.ACCESS_PASSWORD || env.ACCESS_PASSWORD.length < MIN_PASSWORD) {
-    return html(page('尚未設定存取密碼', `<p>請到 Cloudflare 的 Worker 設定，加上至少 ${MIN_PASSWORD} 字的 secret <code>ACCESS_PASSWORD</code>。</p>`), 503);
+  if (!passwordConfigured(env.ACCESS_PASSWORD)) {
+    return html(page('尚未設定存取密碼', `<p>請到 Cloudflare 的 Worker 設定，把 secret <code>ACCESS_PASSWORD</code> 設成至少 ${MIN_PASSWORD} 字、不是範例值的密碼。</p>`), 503);
   }
   if (request.method === 'GET') {
+    if (await limited(env.PAGE_LIMITER, request)) return tooMany();
     const req = await oauth.parseAuthRequest(request);
     const details = await oauth.describeConsent(req);
+    if (!redirectAllowed(details, env.ALLOWED_REDIRECT_HOSTS)) {
+      return html(page('不接受這個應用程式', `<p>授權會送到 <strong>${details.redirectHost.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)}</strong>，不在允許清單（claude.ai、chatgpt.com、本機程式）。如果這是你信任的應用程式，把它的網域加到 Worker 的 <code>ALLOWED_REDIRECT_HOSTS</code>。</p>`), 403);
+    }
     const consent = await oauth.beginConsent(req);
     return html(consentPage(details, consent.handle), 200, consent.headers);
   }
@@ -32,10 +45,8 @@ async function authorize(request, env) {
     const denied = await oauth.denyConsent(request, handle);
     return new Response(null, { status: 302, headers: denied.headers });
   }
-  const ip = request.headers.get('CF-Connecting-IP') || '';
-  if (await isLocked(env.OAUTH_KV, ip)) return html(consentPage(null, handle, '嘗試次數太多，請 15 分鐘後再試。'), 429);
+  if (await limited(env.LOGIN_LIMITER, request)) return html(consentPage(null, handle, '嘗試次數太多，請一分鐘後再試。'), 429);
   if (!(await passwordMatches(form.get('password') || '', env.ACCESS_PASSWORD))) {
-    await recordFailure(env.OAUTH_KV, ip);
     return html(consentPage(null, handle, '密碼不對，請再試一次。'), 401);
   }
   const approved = await oauth.approveConsent(request, handle);
@@ -91,8 +102,11 @@ function providerFor(origin) {
 }
 
 export default {
-  fetch(request, env, ctx) {
+  async fetch(request, env, ctx) {
     const origin = (env.PUBLIC_URL || new URL(request.url).origin).replace(/\/+$/, '').toLowerCase();
-    return providerFor(origin).fetch(request, env, ctx);
+    let provider;
+    try { provider = providerFor(origin); } catch { return new Response('Bad origin', { status: 400 }); }
+    if (new URL(request.url).pathname === '/oauth/register' && (await limited(env.PAGE_LIMITER, request))) return tooMany();
+    return provider.fetch(request, env, ctx);
   },
 };

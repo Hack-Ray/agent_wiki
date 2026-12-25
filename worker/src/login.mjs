@@ -2,34 +2,30 @@
 // 不依賴 Workers 專屬 API，方便在 Node 測試。
 
 export const MIN_PASSWORD = 16;
-const FAIL_LIMIT_IP = 5; // 每個 IP 15 分鐘內
-const FAIL_LIMIT_ALL = 30; // 全部來源 1 小時內
+const PLACEHOLDER = /change[-_ ]?me/i;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+// 密碼設定可用嗎：至少 16 字，且不是範例值。
+export const passwordConfigured = (p) => typeof p === 'string' && p.length >= MIN_PASSWORD && !PLACEHOLDER.test(p);
 
 async function digest(s) {
   return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(s))));
 }
 export async function passwordMatches(given, expected) {
-  if (!expected || String(expected).length < MIN_PASSWORD) return false;
+  if (!passwordConfigured(expected)) return false;
   const [a, b] = await Promise.all([digest(given), digest(expected)]);
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
   return diff === 0;
 }
 
-const ipKey = (ip) => `brain-login-fail:ip:${ip || 'unknown'}`;
-const ALL_KEY = 'brain-login-fail:all';
-export async function isLocked(kv, ip) {
-  const [i, all] = await Promise.all([kv.get(ipKey(ip)), kv.get(ALL_KEY)]);
-  return Number(i || 0) >= FAIL_LIMIT_IP || Number(all || 0) >= FAIL_LIMIT_ALL;
-}
-export async function recordFailure(kv, ip) {
-  // KV 不是原子操作，計數可能少算幾次；對個人伺服器的暴力猜測仍足以大幅減速。
-  const [i, all] = await Promise.all([kv.get(ipKey(ip)), kv.get(ALL_KEY)]);
-  await Promise.all([
-    kv.put(ipKey(ip), String(Number(i || 0) + 1), { expirationTtl: 900 }),
-    kv.put(ALL_KEY, String(Number(all || 0) + 1), { expirationTtl: 3600 }),
-  ]);
+// 授權只送往這些網域，避免有人自己註冊一個假的「Claude」騙你輸入密碼。
+const DEFAULT_REDIRECT_HOSTS = ['claude.ai', 'claude.com', 'chatgpt.com', 'chat.openai.com'];
+export function redirectAllowed(details, extra = '') {
+  if (!details) return false;
+  if (details.redirectIsLoopback) return true; // 本機程式（例如 Claude Code），頁面會另外警告
+  const allowed = new Set([...DEFAULT_REDIRECT_HOSTS, ...String(extra).split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)]);
+  return allowed.has(String(details.redirectHost).toLowerCase());
 }
 
 export function page(title, body) {

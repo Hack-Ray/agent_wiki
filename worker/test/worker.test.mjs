@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mcpHttp } from '../src/mcp-http.mjs';
-import { passwordMatches, isLocked, recordFailure, consentPage } from '../src/login.mjs';
+import { passwordMatches, passwordConfigured, redirectAllowed, consentPage } from '../src/login.mjs';
 
 const post = (body) => new Request('https://x.example/mcp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: typeof body === 'string' ? body : JSON.stringify(body) });
 
@@ -56,14 +56,24 @@ test('密碼比對：太短的設定一律拒絕', async () => {
   assert.equal(await passwordMatches('', undefined), false);
 });
 
-test('登入失敗 5 次後鎖住該 IP', async () => {
-  const m = new Map();
-  const kv = { get: async (k) => m.get(k) ?? null, put: async (k, v) => void m.set(k, v) };
-  for (let i = 0; i < 4; i++) await recordFailure(kv, '1.1.1.1');
-  assert.equal(await isLocked(kv, '1.1.1.1'), false);
-  await recordFailure(kv, '1.1.1.1');
-  assert.equal(await isLocked(kv, '1.1.1.1'), true);
-  assert.equal(await isLocked(kv, '2.2.2.2'), false);
+test('範例值或太短的密碼視為未設定', () => {
+  assert.equal(passwordConfigured('change-me-to-a-long-random-password'), false);
+  assert.equal(passwordConfigured('CHANGE_ME_CHANGE_ME_123'), false);
+  assert.equal(passwordConfigured('short'), false);
+  assert.equal(passwordConfigured(undefined), false);
+  assert.equal(passwordConfigured('kX9#vQ2!mPz7&Lr4'), true);
+});
+
+test('授權只送往允許的網域', () => {
+  const d = (host, loop = false) => ({ redirectHost: host, redirectIsLoopback: loop });
+  assert.equal(redirectAllowed(d('claude.ai')), true);
+  assert.equal(redirectAllowed(d('chatgpt.com')), true);
+  assert.equal(redirectAllowed(d('127.0.0.1', true)), true);
+  assert.equal(redirectAllowed(d('evil.example')), false);
+  assert.equal(redirectAllowed(d('claude.ai.evil.example')), false);
+  assert.equal(redirectAllowed(d('cursor.example')), false);
+  assert.equal(redirectAllowed(d('cursor.example'), 'foo.com, Cursor.example'), true);
+  assert.equal(redirectAllowed(null), false);
 });
 
 test('同意頁跳脫應用程式提供的文字', () => {

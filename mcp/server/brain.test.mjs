@@ -143,3 +143,21 @@ test('worker 的核心檔與這份一模一樣', async () => {
   if (!existsSync(workerCopy)) return; // 外掛單獨安裝時沒有 worker/
   assert.equal(readFileSync(workerCopy, 'utf8'), readFileSync(new URL('./brain-core.mjs', import.meta.url), 'utf8'), '改了核心請同步複製到 worker/src/brain-core.mjs');
 });
+
+test('read：對外呼叫超過上限就停，並註明未讀完', async () => {
+  resetCache();
+  let calls = 0;
+  const fetchImpl = async (url) => {
+    calls += 1;
+    const path = url.replace('https://api.notion.com/v1', '');
+    if (path.startsWith('/pages/')) return { ok: true, status: 200, json: async () => ({ properties: { title: { type: 'title', title: [{ plain_text: '巢狀頁' }] } } }) };
+    // 每層都有 4 個帶子區塊的 toggle，呼叫數會遠超過 40
+    const n = calls;
+    return { ok: true, status: 200, json: async () => ({ results: [0, 1, 2, 3].map((i) => ({ id: `t${n}_${i}`, type: 'toggle', toggle: { rich_text: [{ plain_text: `項目${i}` }] }, has_children: true })) }) };
+  };
+  const c = makeClient({ token: 't', fetchImpl });
+  const pageIdStr = 'c'.repeat(32);
+  const out = await read(c, { page: pageIdStr });
+  assert.ok(calls <= 41, `calls=${calls}`);
+  assert.match(out, /巢狀區塊太多/);
+});

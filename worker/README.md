@@ -3,14 +3,15 @@
 把 [`mcp/`](../mcp/) 的精簡唯讀 MCP 放到 Cloudflare Workers，讓 **claude.ai（含手機 App）與 ChatGPT** 也能用 `brain_find`、`brain_read` 兩個工具查 Personal Brain。資料仍在你的 Notion，這裡只轉查、不存、不寫。
 
 - 只能讀：Notion integration 只給 Read content，伺服器也沒有寫入工具。寫入仍用官方 Notion connector。
-- 有登入保護：用 OAuth 2.1，授權時要輸入你設的 `ACCESS_PASSWORD`。同一個 IP 15 分鐘內錯 5 次、或全部來源 1 小時內錯 30 次，就暫停登入。
-- Cloudflare 免費方案就夠用，不需要信用卡。
+- 有登入保護：用 OAuth 2.1，授權時要輸入你設的 `ACCESS_PASSWORD`。每個 IP 每分鐘最多試 5 次。安全主要靠密碼夠長夠亂，請用密碼管理器產生。
+- 授權只會送往 claude.ai、chatgpt.com 或你電腦上的程式，其他網域一律拒絕，避免有人做假的授權連結騙你輸入密碼。
+- Cloudflare 免費方案就夠個人使用，不需要信用卡。限制見下方「已知限制」。
 
 ## 一鍵部署（自己用或 fork 的人都一樣）
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Hack-Ray/agent_wiki/tree/main/worker)
 
-不用先 fork。按鈕會在你的 GitHub 建一份副本、在你的 Cloudflare 帳號部署，並自動建立需要的 KV。
+不用先 fork。按鈕會在你的 GitHub 建一個新 repo（只含這個資料夾）、在你的 Cloudflare 帳號部署，並自動建立需要的 KV 與限速設定。
 
 ### 1. 先準備 Notion token（約 3 分鐘）
 
@@ -23,7 +24,7 @@
 1. 登入或註冊 Cloudflare，再連結 GitHub。
 2. 設定頁會要你填兩個值：
    - `NOTION_TOKEN`：上一步的 token。
-   - `ACCESS_PASSWORD`：至少 16 字的登入密碼，請用密碼管理器產生並保存。
+   - `ACCESS_PASSWORD`：至少 16 字的登入密碼，請用密碼管理器產生並保存。含 `change me` 字樣的範例值會被拒絕。
 3. 按 **Deploy**。完成後會顯示網址，形如 `https://personal-brain-mcp.<你的子網域>.workers.dev`。打開它，首頁會寫出要填的連接器網址（結尾是 `/mcp`）。
 
 ### 3. 加到 claude.ai（手機 App 會自動同步）
@@ -61,16 +62,25 @@ KV 不需要事先建立，第一次 `wrangler deploy` 會自動建立。
 | 變數 | 用途 |
 |---|---|
 | `BRAIN_CARD_DB_TITLE` | 卡片資料庫的標題（預設 `經驗卡片庫`）。沒有這個資料庫也能用，`brain_find` 只會比對頁面標題 |
+| `ALLOWED_REDIRECT_HOSTS` | 額外允許的授權網域，用逗號分隔。只有要接 claude.ai、ChatGPT 以外的雲端 AI 時才需要 |
 | `PUBLIC_URL` | 綁自己的網域時設成該網域（例如 `https://brain.example.com`），讓授權只綁那個網址 |
 
 ## 更新
 
-一鍵部署建立的是一份副本，不會自動跟著這個 repo 更新。要更新時，在你的副本按 GitHub 的 **Sync fork**（或把 `worker/` 換成新版），Cloudflare 會自動重新部署。
+一鍵部署建立的是獨立的新 repo，不是 fork，不會自動跟著這個 repo 更新，也沒有 Sync fork 按鈕。要更新時，把這個 repo `worker/` 底下的檔案複製到你那個 repo 的根目錄並 commit，Cloudflare 會自動重新部署。用指令部署的人則在自己的 clone 拉新版後再 `npm run deploy`。
 
 ## 停用或換密碼
 
 - 不想再讓任何 AI 連進來：在 Notion integrations 刪掉那個 integration，所有查詢立即失效。
-- 換 `ACCESS_PASSWORD`（Cloudflare → Workers → personal-brain-mcp → Settings → Variables and Secrets）只影響之後的登入；已連上的 claude.ai／ChatGPT 仍能用到權杖過期。要全部登出，可刪掉 Worker 的 KV 裡 `grant:` 與 `token:` 開頭的資料。
+- 換 `ACCESS_PASSWORD`（Cloudflare → Workers → personal-brain-mcp → Settings → Variables and Secrets）只影響之後的登入。已連上的 claude.ai／ChatGPT 會自動續期，最長 30 天後才要重新登入。
+- 要立刻讓所有已連上的 AI 登出但保留伺服器：刪掉 Worker 的 KV 裡 `grant:owner:` 與 `token:owner:` 開頭的資料。最簡單的總開關仍是在 Notion 重新產生或刪除 integration token。
+
+## 已知限制
+
+- 每 30 天要在 claude.ai／ChatGPT 重新按一次連線、輸入密碼。
+- Cloudflare 免費方案每次請求最多 50 個對外呼叫，`brain_read` 讀到巢狀區塊很多的頁面會在約 40 次呼叫時停下並註明未讀完，可改讀子頁或用 `section` 指定段落。
+- 免費方案的 KV 每天 1,000 次寫入。授權頁與註冊有限速，但若有人刻意大量請求，當天可能暫時無法登入或續期，隔天恢復。
+- 搜尋只比對卡片與頁面標題，不搜內文（Notion 公開 API 的限制）。
 
 ## 程式結構與測試
 
@@ -82,8 +92,8 @@ KV 不需要事先建立，第一次 `wrangler deploy` 會自動建立。
 | `src/brain-core.mjs` | 查詢邏輯，和 `mcp/server/brain-core.mjs` 一模一樣（測試會檢查） |
 
 ```sh
-cd worker && npm test                      # MCP HTTP、密碼、鎖定、跳脫
+cd worker && npm test                      # MCP HTTP、密碼、允許網域、跳脫
 node --test ../mcp/server/brain.test.mjs   # 查詢邏輯，並檢查兩份核心檔一致
 ```
 
-本機 `npx wrangler dev` 跑過整套流程：動態註冊 → 授權頁 → 錯密碼 401 → 對密碼 302 → 換權杖 → refresh → MCP initialize、tools/list、tools/call → 無效權杖 401。真實 Notion API 與 claude.ai、ChatGPT 實際連線尚未實測。
+本機 `npx wrangler dev` 跑過整套流程：動態註冊 → 授權頁 → 錯密碼 401 → 對密碼 302 → 換權杖 → refresh → MCP initialize、tools/list、tools/call → 無效權杖 401。也用無頭 Chrome 走過一次授權頁，確認按「允許」後會跳回應用程式；不在允許清單的網域回 403；同 IP 第 6 次登入回 429。真實 Notion API 與 claude.ai、ChatGPT 實際連線尚未實測。

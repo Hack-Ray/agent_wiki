@@ -1,2 +1,4 @@
-NOTION_TOKEN=ntn_xxx # Notion internal integration 的 token（只勾 Read content，並把 Personal Brain 頁分享給它）
-ACCESS_PASSWORD=change-me-to-a-long-random-password # 登入密碼，至少 16 字；授權 claude.ai／ChatGPT 時要輸入
+# Notion internal integration 的 token：只勾 Read content，並把你的記憶根頁分享給它
+NOTION_TOKEN=
+# 登入密碼：至少 16 字，請用密碼管理器產生；授權 claude.ai／ChatGPT 時要輸入
+ACCESS_PASSWORD=
